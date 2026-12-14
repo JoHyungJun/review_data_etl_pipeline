@@ -384,6 +384,11 @@ def estimate_max_token_count_per_batch(
     :return: 현재 runtime 환경 기준 안전한 max token count per batch 상한선 추정값 int
     """
 
+    if not 0 < memory_usage_ratio <= 1:
+        raise ValueError(
+            "메모리 활용 비율은 0 초과 1 이하의 값이어야 합니다. 파라미터를 확인해주세요."
+        )
+
     # 현재 남은 메모리 추출 및 남은 용량의 % 를 로직에 사용하는 안전 장치 부여
     current_memory_snapshot = get_device_memory_snapshot(device)
     free_memory = current_memory_snapshot.available_memory_bytes
@@ -397,31 +402,33 @@ def estimate_max_token_count_per_batch(
     # 만약 해당 변수명이 존재하지 않다면 호출부 model 적용 메서드의 fallback 처리/파라미터 ratio 를 믿고 적당히 보수적인 표준 값으로 설정
     config = model.config
 
-    # 하나의 토큰이 가지는 벡터 길이 (len)
+    # 하나의 토큰이 가지는 벡터 길이 (dimension)
     hidden_size = getattr(config, "hidden_size", 1024)
-    # 신경망 layer 개수
-    num_layers = getattr(config, "num_hidden_layers", 24)
 
-    # 부동소수점 표현 precision 에 따른 tensor element byte size
-    # 모델별 정밀는 float16/bfloat16 을 쓰는 경우 반정밀도 (Half Precision), 더 큰 경우 단정밀도 (Full Precision) 으로
-    # 표현할 수 있는 수의 범위 (더 많은 소숫점) 에 따라 각각 2 byte, 4 byte 의 크기를 가짐
-    dtype_bytes = (
-        2 if model.dtype in (
-            torch.float16,
-            torch.bfloat16,
-        )
-        else 4
+    # multi-head Attention의 Head 개수
+    num_attention_heads = getattr(
+        config,
+        "num_attention_heads",
+        12,
     )
+
+    # tensor 의 원소 하나의 크기 추출
+    dtype_bytes = torch.empty(
+        (),
+        dtype=model.dtype,
+    ).element_size()
 
     # ================= #
     # 최적의 토큰 개수 연산 #
     # ================= #
 
-    # 층마다 linear (토큰 개수 * hidden_size * dtype_bytes) / attention (토큰 개수^2 * dtype_bytes) 만큼의 공간이 필요하므로
-    # 최종 공식은 num_layer * (linear + attention) = usable_memory
-    # 이를 이차 방정식으로 치환, 근의 공식으로 최적의 토큰 개수 연산
-    quadratic_coefficient = num_layers * dtype_bytes
-    linear_coefficient = num_layers * hidden_size * dtype_bytes
+    # Attention Score + Softmax Probability 연산에서 활용될 메모리 추정치
+    quadratic_coefficient = (2 * num_attention_heads * dtype_bytes)
+
+    # Token 별 Hidden Vector 의 메모리 근사
+    linear_coefficient = hidden_size * dtype_bytes
+
+    # 가용 메모리를 이항하여 상수항으로 사용
     constant_term = -usable_memory
 
     estimated_token_count: Optional[int] = None
@@ -432,7 +439,7 @@ def estimate_max_token_count_per_batch(
         # 상수인 usable_memory 가 이항 되며 음수임이 보장되기 때문에, 두 근은 양수/음수 조합이 보장됨
         # 이때 선택되어야 하는 값은 실수이면서 양수인 값
         if np.isreal(root) and root.real > 0:
-            estimated_token_count = int(root)
+            estimated_token_count = int(root.real)
             break
 
     if estimated_token_count is None:
@@ -446,8 +453,8 @@ def estimate_max_token_count_per_batch(
         )
 
         # fallback
-        # GPU 가 최소한의 병렬 연산 효율을 내기 위한 min 값
-        # 호출부에서 추가적인 OOM fallback 로직으로 방어해야 함
+        # 추정 실패 시 사용할 기본 Token 상한값
+        # 실제 메모리 안전성을 보장하지 않으므로 호출부에서 OOM fallback 처리 필요
         return 2048
 
     logging.info(
