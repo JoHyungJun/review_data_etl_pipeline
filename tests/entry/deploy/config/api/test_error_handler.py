@@ -2,7 +2,7 @@ import json
 
 from fastapi import status
 
-from entry.deploy.config.api.error_handler import (
+from entry.deploy.module.api.error_handler import (
     default_error_handler,
     external_scraping_api_authentication_expired_error_handler,
     value_error_handler,
