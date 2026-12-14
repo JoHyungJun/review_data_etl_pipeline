@@ -8,7 +8,7 @@ application.py
 """
 
 
-from entry.deploy.deploy_application import DeployApplication
+from entry.deploy.module.kafka.deploy_kafka_application import DeployKafkaApplication
 from entry.environment import Environment
 from entry.local.local_application import LocalApplication
 from util.runtime_environment_util import resolve_value_from_environment_variables
@@ -24,6 +24,7 @@ class Application:
         """
 
         environment = resolve_value_from_environment_variables(self.APP_ENV_ENVIRONMENT_KEY)
+
         try:
             environment = Environment(environment)
 
@@ -37,7 +38,7 @@ class Application:
             LocalApplication().run()
 
         elif environment == Environment.DEPLOY:
-            DeployApplication().run()
+            DeployKafkaApplication().run()
             pass
 
         else:

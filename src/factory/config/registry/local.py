@@ -8,7 +8,7 @@ local.py
 
 from config.constant.local.path_constants import LOCAL_CONFIG_INI_PATH
 from core.config.model.config_registry import ConfigRegistry
-from entry.local.config.ini.adapter.ini_config_adapter import IniConfigAdapter
+from entry.local.module.ini.adapter.ini_config_adapter import IniConfigAdapter
 
 
 def build_local_ini_config_registry() -> ConfigRegistry:

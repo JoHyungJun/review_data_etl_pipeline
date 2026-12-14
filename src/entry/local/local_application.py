@@ -13,16 +13,16 @@ local_application.py
 
 
 from config.constant.common.name_constants import (
-    SRC_DIRECTORY_NAME,
-    DATAS_DIRECTORY_NAME,
     SENTIMENT_MODEL_DIRECTORY_NAME,
+    DATAS_DIRECTORY_NAME,
+    SRC_DIRECTORY_NAME,
     CONFIG_DIRECTORY_NAME,
     LOGS_DIRECTORY_NAME,
 )
 from config.constant.common.path_constants import BASE_DIRECTORY_PATH
 from core.common.bootstrap import run_bootstrap
 from core.config.constant.schema_constants import COMMON
-from entry.local.config.ini.runner.pipeline import run_pipelines
+from entry.local.module.ini.runner.pipeline import run_pipelines
 from factory.bootstrap.config.local import LOCAL_BOOTSTRAP_CONFIG
 from factory.config.registry.local import build_local_ini_config_registry
 
