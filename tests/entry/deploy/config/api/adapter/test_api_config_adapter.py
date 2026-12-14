@@ -2,7 +2,7 @@ from types import SimpleNamespace
 
 from pydantic import BaseModel
 
-import entry.deploy.config.api.adapter.api_config_adapter as adapter_module
+import entry.deploy.module.api.adapter.api_config_adapter as adapter_module
 from core.config.constant.schema_constants import COMMON
 
 
@@ -77,7 +77,7 @@ def test_load_to_section_based_dict_converts_common_and_configs(monkeypatch):
     )
 
     # Act
-    result = adapter_module.ApiConfigAdapter.load_to_section_based_dict(request)
+    result = adapter_module.ApiConfigAdapter.load_pipeline_request_to_section_based_dict(request)
 
     # Assert
     assert set(result) == {COMMON.SECTION_KEY, "SCRAPER", "extra_config"}
@@ -117,7 +117,7 @@ def test_load_to_section_based_dict_converts_extra_basemodel_to_section(
     )
 
     # Act
-    result = adapter_module.ApiConfigAdapter.load_to_section_based_dict(request)
+    result = adapter_module.ApiConfigAdapter.load_pipeline_request_to_section_based_dict(request)
 
     # Assert
     assert options_as_dict(result["extra_config"]) == {
@@ -144,7 +144,7 @@ def test_load_to_section_based_dict_ignores_common_section_collision(
         ignored_value=None,
     )
 
-    result = adapter_module.ApiConfigAdapter.load_to_section_based_dict(request)
+    result = adapter_module.ApiConfigAdapter.load_pipeline_request_to_section_based_dict(request)
 
     assert options_as_dict(result[COMMON.SECTION_KEY]) == {
         "shopping_mall_name": "test_mall"

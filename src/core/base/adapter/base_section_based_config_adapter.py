@@ -17,7 +17,7 @@ base_section_based_config_adapter.py
 
 
 from abc import ABC, abstractmethod
-from pathlib import Path
+from typing import Any
 
 from core.config.model.config_base_section_option import Section
 
@@ -26,16 +26,16 @@ class BaseSectionBasedConfigAdapter(ABC):
 
     @classmethod
     @abstractmethod
-    def load_to_section_based_dict(cls, file_path: Path) -> dict[str, Section]:
+    def load_to_section_based_dict(cls, source: Any) -> dict[str, Section]:
         """
-        외부 파일에 작성된 설정값 load 및
-        Section-based 구조의 dict 으로 반환
+        외부 설정값 load 및 Section-based 구조의 dict 으로 반환
         
-        해당 메서드는
-        config 파일 포맷별 데이터 load + Section-based 구조의 dict 를 반환하는 책임을 가지며,
-        이는 ConfigRegistry 에서 활용됨
+        해당 메서드는 외부 설정값 데이터 load + Section-based 구조의 dict 를 반환하는 책임을 가지며,
+        이는 명세된 외부와의 통신 포맷을 해석하고 전처리하여 애플리케이션의 Section-based 규칙에 맞게 변환하는 목적
 
-        :param file_path: 파싱 대상 외부 설정 파일 경로
+        해당 메서드가 반환하는 Section-based dict 는 ConfigRegistry 에서 활용됨
+
+        :param source: 파싱 대상 외부 설정값 load 에 활용할 기준 Any
         :return: 파싱된 Section 명이 key 가 되는 Dict[str, Section]
         """
         pass

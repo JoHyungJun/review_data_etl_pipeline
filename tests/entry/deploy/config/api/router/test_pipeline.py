@@ -2,8 +2,8 @@ from datetime import date, time
 from types import SimpleNamespace
 from unittest.mock import Mock
 
-import entry.deploy.config.api.router.pipeline as pipeline_module
-from entry.deploy.config.api.dto.implementation.pipeline.pipeline_response import PipelineStatus
+import entry.deploy.module.api.router.pipeline as pipeline_module
+from entry.deploy.common.dto.implementation.pipeline.pipeline_response import PipelineStatus
 from error.config import ConfigNotAvailableError
 
 
@@ -37,12 +37,18 @@ def setup_pipeline_dependencies(monkeypatch, pipelines):
     config_registry = SimpleNamespace(
         get_value=Mock(return_value="test_export"),
     )
-    export = object()
-
     monkeypatch.setattr(
         pipeline_module,
-        "build_deploy_api_config_registry",
-        lambda request: config_registry,
+        "ConfigRegistry",
+        Mock(return_value=config_registry),
+    )
+
+    export = object()
+    parsed_api_data = {"COMMON": object()}
+    monkeypatch.setattr(
+        pipeline_module.ApiConfigAdapter,
+        "load_pipeline_request_to_section_based_dict",
+        Mock(return_value=parsed_api_data),
     )
     monkeypatch.setattr(
         pipeline_module,
@@ -55,7 +61,7 @@ def setup_pipeline_dependencies(monkeypatch, pipelines):
         lambda export, config_registry, environment: pipelines,
     )
 
-    return config_registry
+    return config_registry, parsed_api_data
 
 
 def test_run_pipelines_returns_success_result(monkeypatch):
@@ -63,7 +69,7 @@ def test_run_pipelines_returns_success_result(monkeypatch):
     request = build_test_request()
     pipeline = build_test_pipeline("test_platform", "/tmp/output.xlsx")
 
-    config_registry = setup_pipeline_dependencies(
+    config_registry, parsed_api_data = setup_pipeline_dependencies(
         monkeypatch,
         [pipeline],
     )
@@ -75,6 +81,12 @@ def test_run_pipelines_returns_success_result(monkeypatch):
     config_registry.get_value.assert_called_once_with(
         section_key=pipeline_module.COMMON.SECTION_KEY,
         option_name=pipeline_module.COMMON.EXPORT_ID,
+    )
+    pipeline_module.ApiConfigAdapter.load_pipeline_request_to_section_based_dict.assert_called_once_with(
+        request,
+    )
+    pipeline_module.ConfigRegistry.assert_called_once_with(
+        section_based_config_dict=parsed_api_data,
     )
     pipeline.run_pipeline.assert_called_once_with()
 

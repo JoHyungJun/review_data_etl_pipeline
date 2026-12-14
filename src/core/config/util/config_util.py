@@ -50,7 +50,7 @@ def load_yaml_config_to_dict(yaml_path: Union[Path, str]) -> dict:
             log_message="Not found YAML configuration file",
             log_message_detail=str(e),
         )
-        raise e
+        raise
     except yaml.YAMLError as e:
         logging_error_event(
             log_prefix="PARSE",
@@ -70,7 +70,7 @@ def load_yaml_config_to_dict(yaml_path: Union[Path, str]) -> dict:
             log_message="While loading YAML file",
             log_message_detail=str(e),
         )
-        raise e
+        raise
 
 
 def to_serializable(obj: Any) -> Optional[Any]:
